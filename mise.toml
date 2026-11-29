@@ -14,7 +14,8 @@ run = "hk run pre-commit"
 # ---------------------------------------------------------------- outputs --
 # Every generated file in the repo is built by one of these tasks. Each lists
 # its inputs (sources) and outputs, so mise skips it when nothing changed;
-# add --force to rebuild anyway.
+# `mise run --force <task>` rebuilds anyway (the flag goes before the task name).
+# `mise run check:outputs` (also an hk pre-commit step) verifies they are current.
 
 [tasks.enclosure]
 description = "Build the case and wedge print files (STL, OrcaSlicer 3MF, MakerWorld SCAD) from OpenSCAD"
@@ -74,6 +75,7 @@ sources = [
   "hardware/kicad/presence-pcb.kicad_pro",
   "hardware/kicad/scripts/export_fab.sh",
   "hardware/kicad/scripts/jlcpcb_files.py",
+  "hardware/kicad/scripts/pack_gerbers.py",
 ]
 outputs = [
   "hardware/pcb/presence-pcb-gerbers.zip",
@@ -83,5 +85,9 @@ outputs = [
 ]
 
 [tasks.build]
-description = "Build every generated output"
+description = "Build every generated output (mise run --force build to rebuild all)"
 depends = ["enclosure", "pcb:fab"]
+
+[tasks."check:outputs"]
+description = "Fail if any generated output differs from a fresh build of the staged sources"
+run = "uv run --script scripts/check_outputs.py"

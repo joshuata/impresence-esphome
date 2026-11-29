@@ -408,6 +408,9 @@ class Router:
 
 # ------------------------------------------------------------------- build --
 def main(netlist):
+    # Deterministic KiCad IDs: every object created below gets the same KIID on
+    # every run, so rebuilding from an unchanged schematic leaves the file as is.
+    pcbnew.KIID.SeedGenerator(1)
     comps, nets = read_netlist(netlist)
     # Start from an empty board every run (removing items from a loaded board
     # upsets the footprint loader); NewBoard keeps the project's design rules.

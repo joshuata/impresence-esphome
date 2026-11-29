@@ -130,7 +130,7 @@ KiCad project `kicad/presence-pcb.kicad_pro`; two layers, 53.5 × 57.955 mm, 1.6
 mise run pcb:fab        # footprints -> board -> ERC + DRC + parity -> hardware/pcb/*
 ```
 
-The chain is three mise tasks, each skipped when its inputs haven't changed (add `--force` to rebuild):
+The chain is three mise tasks, each skipped when its inputs haven't changed (`mise run --force pcb:fab` rebuilds anyway; the flag goes before the task name):
 
 | Task | Does | Output |
 |------|------|--------|
@@ -138,7 +138,9 @@ The chain is three mise tasks, each skipped when its inputs haven't changed (add
 | `pcb:board` | exports the schematic netlist and runs `scripts/build_board.py` with KiCad's Python (placement, routing, pours, silkscreen). Set `KICAD_PYTHON` if KiCad isn't in `/Applications` | `presence-pcb.kicad_pcb` |
 | `pcb:fab` | `scripts/export_fab.sh`: ERC, DRC and schematic parity, then Gerbers, BOM and JLCPCB files | `../pcb/*` |
 
-`build_board.py` routes with its own small grid router, so the board is reproducible from the schematic without an autorouter. `mise run build` builds the PCB and print outputs together.
+`build_board.py` routes with its own small grid router and seeds KiCad's ID generator, so the board is byte-for-byte reproducible from the schematic without an autorouter. `export_fab.sh` strips the export timestamps from the Gerber and drill files (`scripts/pack_gerbers.py`), so the zip only changes when the board does.
+
+`mise run build` builds the PCB and print outputs together. A pre-commit hook (hk, step `outputs`; install it once with `hk install`) runs `mise run check:outputs`, which rebuilds the staged tree in a temporary directory and refuses the commit if any generated file differs from what's staged. If it fails, run `mise run build` and stage the results.
 
 ### Wiring
 

@@ -12,6 +12,15 @@ steps {
         check = "markdownlint-cli2 {{ files }}"
         fix = "markdownlint-cli2 --fix {{ files }}"
     }
+    // Generated outputs (3MF, STL, flattened SCAD, footprints, board, Gerbers,
+    // BOM/CPL) must match a fresh build of the staged sources. Runs once
+    // (rebuilds the whole staged tree in a temp dir, ~30 s) when anything that
+    // feeds the build is staged; fix with `mise run build` and stage the results.
+    ["outputs"] {
+        glob = List("hardware/**", "mise.toml", "scripts/**")
+        check = "mise run check:outputs"
+        exclusive = true
+    }
     // ["eslint"] = Builtins.eslint
     // ["ruff"] = Builtins.ruff
 
