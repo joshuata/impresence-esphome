@@ -100,7 +100,7 @@ The Gerber zip works with any other PCB maker too. Other assembly services need 
 
 ### 2. Enclosure
 
-TODO: print settings (material, layer height, supports, infill) and orientation.
+Print [`hardware/enclosure/presence-enclosure.3mf`](hardware/enclosure/presence-enclosure.3mf), an OrcaSlicer project with both parts in print orientation and the settings embedded (PLA, 0.2 mm layers, no supports). Plain STLs are next to it for other slicers. The case is designed in OpenSCAD; see [Case v1](hardware/README.md#case-v1) for the settings, the parameters and how to rebuild it.
 
 ### 3. Assembly
 
@@ -140,8 +140,10 @@ TODO: how to include the add-on packages in `firmware/presence.yaml`.
 | Path | Contents |
 |------|----------|
 | `firmware/` | ESPHome configuration and add-on packages |
-| `hardware/pcb/` | Autodesk Fusion PCB design and fabrication exports |
-| `hardware/enclosure/` | Autodesk Fusion enclosure design and printable files |
+| `hardware/openscad/` | OpenSCAD source: shared layout (`skeleton.scad`), case, part models |
+| `hardware/kicad/` | KiCad PCB project |
+| `hardware/pcb/` | PCB fabrication outputs |
+| `hardware/enclosure/` | Printable case files (3MF, STL) |
 | `docs/` | Images, wiring diagrams, web installer |
 
 ## Made for ESPHome

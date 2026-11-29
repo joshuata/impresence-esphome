@@ -5,6 +5,13 @@ poppler = "latest"
 # ESPHome beta: first release line with the native ld2460 component (2026.11).
 # Move to the stable 2026.11.x release once it ships.
 "pipx:esphome" = "2026.11.0b2"
+"pipx:jhacksman/OpenSCAD-MCP-Server" = "494bccf8d6ed0d3e01526a0c294099993e22f805"
 
 [tasks.pre-commit]
 run = "hk run pre-commit"
+
+[tasks.enclosure]
+description = "Build the case STLs, OrcaSlicer 3MF and MakerWorld single-file SCAD"
+run = "hardware/openscad/scripts/export_enclosure.sh"
+sources = ["hardware/openscad/*.scad", "hardware/openscad/scripts/*"]
+outputs = ["hardware/enclosure/presence-enclosure-base.stl", "hardware/enclosure/presence-enclosure-cover.stl", "hardware/enclosure/presence-enclosure.scad"]

@@ -5,7 +5,7 @@ Run with KiCad's bundled Python (it provides the pcbnew module):
     kicad-cli sch export netlist --format kicadsexpr -o /tmp/presence.net presence-pcb.kicad_sch
     <KiCad python> scripts/build_board.py /tmp/presence.net
 
-Geometry comes from the Fusion design presence-skeleton (read only; values are
+Geometry comes from hardware/openscad/skeleton.scad (read only; values are
 listed in hardware/README.md). Coordinates below are skeleton coordinates in mm:
 origin at the radar centre, x to the right, y UP, looking at the front of the
 PCB. They are converted to KiCad coordinates (y down) by K().
@@ -28,7 +28,7 @@ PCB = os.path.join(PROJ, "presence-pcb.kicad_pcb")
 STD_FP = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"
 
 # ---------------------------------------------------------------- skeleton --
-# presence-skeleton (hardware/README.md): pcb_half_w = ld2460_length/2 + pcb_margin,
+# skeleton.scad (hardware/README.md): pcb_half_w = ld2460_length/2 + pcb_margin,
 # pcb_top = ld2460_width/2 + pcb_margin, pcb_bottom = ld2460_width/2 +
 # layout_gap_radar_xiao + xiao_length.
 PCB_HALF_W = 26.75
@@ -42,8 +42,9 @@ XIAO_HALF = (17.78 / 2, 20.955 / 2)
 RADAR_HALF = (49.5 / 2, 32.0 / 2)
 J1_CENTRE = (20.75, -0.78)  # LD2460 J1 (2x4) header centre
 JP103_CENTRE = (-20.75, -1.31)  # LD2460 JP103 (2x2) header centre
-# Antenna zone (sketch "Antenna zone"): on the right inner wall, y -23.75 .. 13.75.
-ANT_Y = (-23.75, 13.75)
+# Wi-Fi antenna on the right inner wall, at the bottom of the case
+# (skeleton.scad ant_y_bottom .. ant_y_top).
+ANT_Y = (-51.255, -13.755)
 
 ORIGIN = (100.0, 100.0)  # KiCad position of the radar centre
 
@@ -471,7 +472,7 @@ def main(netlist):
     # Keep-out areas
     xiao_ko = (XIAO_CENTRE[0] - XIAO_HALF[0] + 2.9, XIAO_CENTRE[1] - XIAO_HALF[1] + 1.0,
                XIAO_CENTRE[0] + XIAO_HALF[0] - 2.9, XIAO_CENTRE[1] + XIAO_HALF[1] - 1.0)
-    ant_ko = (PCB_HALF_W - 5.5, ANT_Y[0] - 2.0, PCB_HALF_W, PCB_TOP)
+    ant_ko = (PCB_HALF_W - 5.5, max(ANT_Y[0] - 2.0, -PCB_BOTTOM), PCB_HALF_W, min(ANT_Y[1] + 2.0, PCB_TOP))
 
     def rule_area(rect, layers, tracks, vias, pour, name):
         z = pcbnew.ZONE(board)

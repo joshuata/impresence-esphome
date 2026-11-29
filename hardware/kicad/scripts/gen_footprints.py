@@ -1,6 +1,6 @@
 """Generate the project footprints in presence.pretty.
 
-Pad positions come from presence-skeleton (Fusion) and the LD2460 manual
+Pad positions come from hardware/openscad/skeleton.scad and the LD2460 manual
 (Fig. 1 dimensions, Fig. 3 pin numbering), see hardware/README.md.
 KiCad footprint coordinates: x right, y down, mm.
 """
@@ -57,7 +57,7 @@ def write(name, text):
 # Pin 1 (D0) is 2.921 mm from the USB end; the far end pin is 2.794 mm from the
 # other edge (xiao_pin1_offset). Pins 1-7 left (D0..D6), 8-14 right (D7..5V,
 # 14 at the USB end). Source: Seeed XIAO ESP32S3 schematic v1.4 (header J9) and
-# the xiao-esp32s3 Fusion model.
+# the XIAO model in hardware/openscad/skeleton.scad (from Seeed's STEP).
 W, L = 17.78, 20.955
 y0 = -L / 2 + 2.921
 body = ""
@@ -84,7 +84,7 @@ write("XIAO_ESP32S3_EdgePins", footprint(
 
 
 # --- LD2460 sockets: 2.0 mm female, pads numbered with LD2460 pin numbers ----
-# Coordinates from presence-skeleton (radar centre = 0,0, y up), converted to
+# Coordinates from the skeleton (radar centre = 0,0, y up), converted to
 # footprint coords relative to the header centre (y down). Pin numbering from
 # LD2460 manual V1.1 Fig. 3, mirrored because the PCB faces the module's
 # component side.

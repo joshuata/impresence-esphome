@@ -1,28 +1,27 @@
 # Hardware
 
-The Autodesk Fusion project **Presence sensor** holds the mechanical source designs; Fusion exports are kept here so they are version controlled and usable without Fusion. The main PCB is a KiCad project in this folder (see `AGENTS.md`, Hardware).
+The mechanical design is OpenSCAD source in `openscad/`; the main PCB is a KiCad project in `kicad/` (see `AGENTS.md`, Hardware).
 
 | Path | Contents |
 |------|----------|
-| `fusion/` | Fusion source exports (`.f3d`; `.f3z` for designs with inserted, referenced components) |
+| `openscad/` | OpenSCAD source: `skeleton.scad` (every shared dimension), `enclosure.scad` (case v1), `parts.scad` (reference models of the bought parts), `scripts/` (export) |
 | `kicad/` | KiCad 10 project for the main PCB: schematic, board, project symbol/footprint library and build scripts |
 | `pcb/` | Fabrication outputs for the main PCB: Gerber + drill zip, BOM, JLCPCB assembly files |
-| `enclosure/` | Print outputs for the case (once finalized) |
+| `enclosure/` | Print outputs for the case: OrcaSlicer project (3MF), STLs, and `presence-enclosure.scad` (the source flattened into one file for MakerWorld) |
 
-## Designs
+## Source files
 
-| Design | What it is |
-|--------|------------|
-| `ld2460 Board` | HLK-LD2460 radar: board, headers, pins, keep-outs |
-| `xiao-esp32s3` | Seeed XIAO ESP32-S3: board, pin holes, USB-C, keep-out |
-| `adafruit-scd40` | Adafruit SCD-40 breakout (for later case variants) |
-| `adafruit-veml7700` | Adafruit VEML7700 breakout (for later case variants) |
-| `presence-skeleton` | Master layout for the radar + PCB prototype. Derives the radar and XIAO models and holds every case, PCB, mount and antenna dimension. All user parameters are Favourites so other designs can derive them |
-| `presence-enclosure` | Case v1: base and press-fit cover. Derives the skeleton's parameters (`_Ref`), layout sketches and reference bodies |
+| File | What it is |
+|------|------------|
+| `skeleton.scad` | Master layout: component dimensions (HLK-LD2460, XIAO ESP32-S3, Adafruit SCD-40 and VEML7700), PCB layout, case, fasteners, wall mount, antenna and USB cable values, and the derived values. Coordinates: origin at the radar centre on the PCB front, x right, y up, z toward the room |
+| `enclosure.scad` | Case v1: base and press-fit cover, with its own parameters at the top. `part` selects `assembly` (case plus reference parts), `base`, `cover` or `print` |
+| `parts.scad` | Reference models of the radar, XIAO, main PCB (with header tails at `pcb_pin_protrusion`), Wi-Fi antenna and breakouts, for fit checks |
+
+These were migrated from the Autodesk Fusion designs `presence-skeleton`, `presence-enclosure`, `ld2460 Board`, `xiao-esp32s3`, `adafruit-scd40` and `adafruit-veml7700`, which are no longer maintained. The last Fusion exports are in git history.
 
 ## Changing dimensions
 
-The dimensions you're likely to change are named user parameters, and most others are derived from them or from the component models. In Fusion, open `presence-skeleton` and go to **Modify → Change Parameters**. Edit the value in the *User Parameters* section, and everything that depends on it updates. Parameters ending in `_Ref` come from the component models; change those in the component design instead. The case derives from the skeleton, so changes made there flow through to it. The KiCad PCB takes its outline, holes and part positions from the same values (in `kicad/scripts/build_board.py`), so update the script and rebuild the board after changing a layout parameter.
+Every dimension you're likely to change is a named variable, and the rest are derived from them. The ones a builder would tune (clearances, wall and radar-window thickness, socket height, inserts, USB plug, wall-mount screws, cover fit, cable exits) are Customizer parameters: open `enclosure.scad` in OpenSCAD and use **Window → Customizer**, or upload `enclosure/presence-enclosure.scad` to MakerWorld's Parametric Model Maker, which shows the same parameters and produces the base and cover as two plates. Values tied to the PCB or the component datasheets are hidden from the Customizer. Edit the value in `openscad/skeleton.scad` (shared values) or at the top of `openscad/enclosure.scad` (case-only values) and re-render; everything that depends on it follows. Open `enclosure.scad` in OpenSCAD to see the assembly. The KiCad PCB takes its outline, holes and part positions from the same values (in `kicad/scripts/build_board.py`), so update the script and rebuild the board after changing a layout parameter.
 
 Values most people will want to check before printing are **bold**.
 
@@ -34,7 +33,8 @@ Values most people will want to check before printing are **bold**.
 | **`pcb_socket_h`** | 4.3 mm | Height of the 2.0 mm female sockets the radar plugs into. Set to the part you buy |
 | `pcb_margin` | 2 mm | PCB extends this far beyond the radar outline |
 | `pcb_hole_inset` | 3 mm | PCB edge to mounting-hole centre |
-| `pcb_pin_protrusion` | 2 mm | Through-hole pin length below the PCB |
+| `pcb_pin_protrusion` | 3.5 mm | Through-hole pin tails below the PCB (XIAO on pin headers). Anything up to `pcb_back_clear` − `tol_clearance` (6.1 mm) clears the back wall |
+| `pcb_xiao_drill` | 1.0 mm | XIAO pad drill on the main PCB (`kicad/presence.pretty`); sets how far the keyhole hoods stay from the XIAO pins |
 | `layout_gap_radar_xiao` | 3 mm | Gap between the radar outline and the top of the XIAO |
 | `xiao_side_offset` | 10 mm | XIAO shifted right (toward the antenna) to leave room on the left for a right-angle USB-C plug |
 
@@ -61,7 +61,7 @@ Values most people will want to check before printing are **bold**.
 
 ### Wall mount (keyholes)
 
-The back has two keyholes on the vertical centreline. Any accessory, such as a wedge or stand, that presents two #8 pan-head screw heads (or printed studs of the same shape) at this spacing can hold the case.
+The back has two keyholes on the case's vertical centreline. The case is wider than the PCB on the left, so that centreline sits 4.47 mm left of the radar centre (`case_centre_x`) and the keyhole hoods inside stay clear of the XIAO's pins. Any accessory, such as a wedge or stand, that presents two #8 pan-head screw heads (or printed studs of the same shape) at this spacing can hold the case.
 
 | Parameter | Value | Description |
 |-----------|-------|-------------|
@@ -70,10 +70,11 @@ The back has two keyholes on the vertical centreline. Any accessory, such as a w
 | `mount_shank_d` | 4.2 mm | #8 shank diameter |
 | `mount_keyhole_spacing` | 40 mm | Keyhole centre-to-centre |
 | `mount_slot_len` | 8 mm | Slot length above each entry hole |
+| `mount_hood_roof` | 1 mm | Roof over each keyhole head pocket, inside the case |
 
 ### Hinge
 
-Not used by case v1 (press-fit cover); kept in the skeleton for later variants.
+Not used by case v1 (press-fit cover); kept for later variants.
 
 | Parameter | Value | Description |
 |-----------|-------|-------------|
@@ -83,14 +84,12 @@ Not used by case v1 (press-fit cover); kept in the skeleton for later variants.
 
 ### Wi-Fi / Bluetooth antenna
 
-The XIAO's included flexible antenna sticks flat to the inside of the right-hand side wall. Its U.FL cable makes a 180° U-bend before reaching the XIAO, to take strain off the antenna joint.
+The XIAO's included flexible antenna sticks flat to the inside of the right-hand side wall, at the bottom: its lower end sits just above the inner corner of the cable bay, and it reaches up beside the XIAO. The U.FL cable runs up to the XIAO without doubling back on the antenna joint; spare cable stays in the bay.
 
 | Parameter | Value | Description |
 |-----------|-------|-------------|
 | `ant_len` × `ant_w` × `ant_t` | 37.5 × 17.5 × 0.25 mm | Antenna size (measured) |
 | `ant_cable_len` | 60 mm | U.FL cable length (measured) |
-| `ant_bend_gap` | 6 mm | Spacing of the U-bend |
-| `ant_drop` | 5 mm | Antenna centre below the radar centreline |
 | `xiao_ufl_from_edge`, `xiao_ufl_from_centre` | 1.72, 4.73 mm | U.FL connector position on the XIAO (from Seeed's 3D model) |
 
 ### USB cable
@@ -107,17 +106,22 @@ The XIAO's included flexible antenna sticks flat to the inside of the right-hand
 |-----------|-------|---------|
 | `z_antenna_face` | 8.0 mm | Radar antenna face above the PCB front |
 | `case_front_inner` | 10.0 mm | Inside of the front wall above the PCB front |
-| `pcb_back_clear` | 6.3 mm | Space behind the PCB: the largest of pin clearance, insert depth and the depth the antenna needs |
+| `mount_hood_h`, `mount_hood_half_w` | 4.0, 6.15 mm | Keyhole hood height above the back wall's inner face, and half width |
+| `pcb_back_clear` | 6.3 mm | Space behind the PCB (standoff height): the largest of pin clearance over the back wall, insert depth and the depth the antenna needs |
+| `case_centre_x` | −4.47 mm | Case centreline (and keyholes) relative to the radar centre: moved left until the hoods clear the XIAO's left pin column (`xiao_side_offset` − `xiao_row_spacing`/2 − `pcb_xiao_drill`/2 − `tol_clearance` − `mount_hood_half_w`), never right of 0 |
+| `case_back_inner` | 7.9 mm | Inside of the back wall below the PCB front |
 | `case_inner_depth` | 17.9 mm | Inside depth of the case |
-| `case_inner_half_w`, `case_inner_top`, `case_inner_bottom` | 27.75, 19.0, 52.455 mm | Inner case extents from the radar centre |
-| `ant_path_len` | 44.2 mm | Estimated antenna cable route |
-| `ant_path_slack` | 15.8 mm | Spare cable. **Must stay ≥ 0**; adjust `ant_drop` if it goes negative |
+| `case_inner_right`, `case_inner_half_w` | 27.75, 32.22 mm | Right inner wall from the radar centre (antenna side, `case_margin` from the PCB); inner half width |
+| `case_inner_top`, `case_inner_bottom` | 19.0, 52.455 mm | Inner case extents above and below the radar centre |
+| `ant_y_bottom`, `ant_y_top` | −51.255, −13.755 mm | Antenna ends: lower end `case_corner_r` − `case_wall` + `tol_clearance` above the bay floor |
+| `ant_path_len` | 24.8 mm | Estimated antenna cable route (antenna centre to the U.FL) |
+| `ant_path_slack` | 35.2 mm | Spare cable. **Must stay ≥ 0** (the skeleton asserts it) |
 
-At these values the case is about 59.5 × 75.5 × 21.3 mm (W × H × D).
+At these values the case is about 68.4 × 75.5 × 21.3 mm (W × H × D).
 
 ## Main PCB
 
-KiCad project `kicad/presence-pcb.kicad_pro`; two layers, 53.5 × 57.955 mm, 1.6 mm. The outline, the four M2.5 holes, the radar sockets and the XIAO position come from `presence-skeleton` (radar centre = origin, PCB front facing the room). Every part is on the front; the back carries only through-hole pins and a GND pour.
+KiCad project `kicad/presence-pcb.kicad_pro`; two layers, 53.5 × 57.955 mm, 1.6 mm. The outline, the four M2.5 holes, the radar sockets and the XIAO position come from `skeleton.scad` (radar centre = origin, PCB front facing the room). Every part is on the front; the back carries only through-hole pins and a GND pour.
 
 ### Rebuilding
 
@@ -158,24 +162,24 @@ LD2460 pin numbers follow manual V1.1, Fig. 3. The PCB faces the module's compon
 - **Qwiic (J3):** JST SH BM04B-SRSS-TB, top entry (the cable plugs in from the front), body centre at (-22.8, -27.5) skeleton coordinates, 3.45 mm in from the left PCB edge. The header is 4.25 mm tall and the SHR-04V-S plug housing is 5 mm tall (JST SH catalogue eSH, pp. 2–3); JST gives no mated height, so measure a real cable before finalizing the cover. J4 is the same bus on 2.54 mm pads for a soldered cable or header. Both are fed 3.3 V by a dedicated AP2112K-3.3 LDO (U2), separate from the XIAO's 3V3.
 - **I²C pull-ups (R1, R2, DNP):** the Adafruit breakouts have their own. Fit 4.7 kΩ only for a breakout without pull-ups.
 - **Hardwired 5 V (J5, DNP):** 2-pin 2.54 mm pads at the bottom edge for bare 5 V wires, feeding VBUS through an SS34 Schottky (D1). The XIAO's 5V pin is wired straight to its USB VBUS (XIAO ESP32S3 schematic v1.4), so D1 stops USB from back-feeding the hardwired supply, but not the reverse: a hardwired supply more than about 0.3 V above USB VBUS would feed the USB host. Unplug the hardwired supply before connecting USB to a computer.
-- **Antenna side:** no copper pour within 5.5 mm of the right edge, next to the antenna on the side wall.
+- **Antenna side:** no copper pour within 5.5 mm of the right edge, from the bottom edge up to 2 mm above the antenna's top end (y −39.955 to −11.755), next to the antenna low on the side wall.
 
-## Case v1 (`presence-enclosure`)
+## Case v1
 
 A plain box in two printed parts:
 
-- **Base:** back wall, four side walls, M2.5 heat-set insert bosses for the PCB, two keyholes with head pockets (mount interface above), the antenna pocket on the inside of the right wall, and a U-bend guide post for the antenna cable below it.
-- **Cover:** the flat radome (`case_radome_t`), with a lip that drops inside the base. The left and right lips are a press fit (`case_press_fit`) with a lead-in chamfer; the top and bottom lips only locate. The right lip stops below the antenna so it never presses on it. Pry the cover off at the seam.
+- **Base:** back wall, four side walls, M2.5 heat-set insert bosses for the PCB, two keyholes with head pockets (mount interface above), and the antenna pocket at the bottom of the right inner wall.
+- **Cover:** the flat radome (`case_radome_t`), with a lip that drops inside the base. The left and right lips are a press fit (`case_press_fit`) with a lead-in chamfer; the top and bottom lips only locate. The right lip starts above the antenna so it never presses on it. Pry the cover off at the seam.
 - **Edges:** a small 45° chamfer (`case_edge_chamfer`) on the front and back outer edges; nothing else sticks out.
-- **Cable exits:** four options, each switched on or off with a parameter (1/0). Disabled cutters are moved out of the part, so the timeline stays healthy either way.
+- **Cable exits:** four options, each switched on or off with a parameter (true/false).
 
 | Exit | Parameter | Default | What it is |
 |------|-----------|---------|------------|
-| Bottom | `exit_bottom` | 1 | Opening for a straight USB-C plug body (`usb_plug_w` × `usb_plug_h` + clearance) through the bottom wall, in line with the XIAO's USB-C |
-| Left / right | `exit_left`, `exit_right` | 0 | U-slot for the cable (`usb_cable_d`) from the wall top, at the bay floor; the cover closes it. Strain-relief ribs pinch the cable by `exit_grip` |
-| Back | `exit_back` | 0 | Hole for the cable (`usb_cable_d`) through the back wall into the wall cavity, with strain-relief ribs. Thread the far end through first |
+| Bottom | `exit_bottom` | true | U-slot for a straight USB-C plug body (`usb_plug_w` × `usb_plug_h` + clearance) through the bottom wall, in line with the XIAO's USB-C. It runs from below the plug all the way to the top of the base, and the cover's bottom lip is notched to match, so a plugged-in cable drops in from the front |
+| Left / right | `exit_left`, `exit_right` | false | U-slot for the cable (`usb_cable_d`) from the wall top, at the bay floor; the cover closes it. Strain-relief ribs pinch the cable by `exit_grip`. The right one can't be used with the antenna in that corner (the model refuses to build) |
+| Back | `exit_back` | false | Hole for the cable (`usb_cable_d`) through the back wall into the wall cavity, with strain-relief ribs. Thread the far end through first |
 
-Enclosure parameters (in `presence-enclosure`, **Modify → Change Parameters**):
+Enclosure parameters (top of `openscad/enclosure.scad`):
 
 | Parameter | Value | Description |
 |-----------|-------|-------------|
@@ -183,15 +187,12 @@ Enclosure parameters (in `presence-enclosure`, **Modify → Change Parameters**)
 | `case_lip_h` | 2 mm | Cover lip height into the base |
 | `case_lip_t` | 1.2 mm | Cover lip thickness |
 | `case_edge_chamfer` | 0.8 mm | Chamfer on the front and back outer edges. Must stay below `case_radome_t` |
-| `mount_hood_roof` | 1 mm | Roof over each keyhole head pocket. Above ~1.2 mm it reaches the through-hole pins behind the PCB |
-| `ant_cable_d` | 1.13 mm | U.FL pigtail coax diameter (sizes the U-bend guide post); measure yours |
 | `exit_grip` | 0.4 mm | How much the strain-relief ribs pinch the cable |
-| `exit_bottom`, `exit_left`, `exit_right`, `exit_back` | 1, 0, 0, 0 | Cable exit toggles (see above) |
-| `case_back_z`, `case_front_z`, `case_outer_half_w` | 9.9, 11.4, 29.75 mm | Derived; don't edit |
+| `exit_bottom`, `exit_left`, `exit_right`, `exit_back` | true, false, false, false | Cable exit toggles (see above) |
 
 ### Printing
 
-`enclosure/presence-enclosure.3mf` is an OrcaSlicer project with both parts in print orientation: the base on its back, the cover radome-down. Neither needs supports (the keyhole pocket roofs and the bottom exit opening are short bridges; the edge chamfers are 45°). The embedded settings:
+`enclosure/presence-enclosure.3mf` is an OrcaSlicer project with both parts in print orientation: the base on its back, the cover radome-down. Neither needs supports (the keyhole pocket roofs are short bridges, the bottom exit is open at the top and the edge chamfers are 45°). `enclosure/presence-enclosure-base.stl` and `-cover.stl` are the same parts as plain meshes (as assembled, not in print orientation). The embedded settings:
 
 | Setting | Value |
 |---------|-------|
@@ -204,11 +205,17 @@ Enclosure parameters (in `presence-enclosure`, **Modify → Change Parameters**)
 | Supports | Off |
 | Brim | Off |
 
-`enclosure/presence-enclosure.step` holds both parts assembled (cover closed) for anyone who wants to modify them.
+### Rebuilding the print files
+
+```sh
+mise run enclosure
+```
+
+This runs `openscad/scripts/export_enclosure.sh`: it flattens `enclosure.scad` and its includes into `enclosure/presence-enclosure.scad` (for MakerWorld; don't edit it), renders both parts with OpenSCAD (snapshot build, Manifold backend), writes the STLs and swaps the new meshes into the OrcaSlicer project, keeping its print settings. To change a print setting, open the 3MF in OrcaSlicer and save it back.
 
 ### Assembly
 
 1. Press M2.5 heat-set inserts into the four bosses.
-2. Stick the antenna into its pocket, run the cable down around the guide post and back up to the XIAO's U.FL.
-3. Screw the PCB onto the inserts, plug in the cable and route it out of the enabled exit.
+2. Stick the antenna into its pocket at the bottom of the right wall and run the cable up to the XIAO's U.FL; tuck the spare cable into the bay.
+3. Screw the PCB onto the inserts, plug in the cable and route it out of the enabled exit. With the bottom exit, drop the cable into the U-slot from the front.
 4. Press the cover on.
