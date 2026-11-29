@@ -2,9 +2,92 @@
 hk = { version = "latest", workflow = "release.yml" }
 markdownlint-cli2 = "latest"
 poppler = "latest"
+uv = "latest"
 # ESPHome beta: first release line with the native ld2460 component (2026.11).
 # Move to the stable 2026.11.x release once it ships.
 "pipx:esphome" = "2026.11.0b2"
+"pipx:jhacksman/OpenSCAD-MCP-Server" = "494bccf8d6ed0d3e01526a0c294099993e22f805"
 
 [tasks.pre-commit]
 run = "hk run pre-commit"
+
+# ---------------------------------------------------------------- outputs --
+# Every generated file in the repo is built by one of these tasks. Each lists
+# its inputs (sources) and outputs, so mise skips it when nothing changed;
+# `mise run --force <task>` rebuilds anyway (the flag goes before the task name).
+# `mise run check:outputs` (also an hk pre-commit step) verifies they are current.
+
+[tasks.enclosure]
+description = "Build the case and wedge print files (STL, OrcaSlicer 3MF, MakerWorld SCAD) from OpenSCAD"
+run = "uv run --script hardware/openscad/scripts/export_enclosure.py"
+sources = [
+  "hardware/openscad/*.scad",
+  "hardware/openscad/orca/project_settings.config",
+  "hardware/openscad/scripts/export_enclosure.py",
+  "hardware/openscad/scripts/flatten_scad.py",
+  "hardware/openscad/scripts/make_3mf.py",
+]
+outputs = [
+  "hardware/enclosure/presence-enclosure-base.stl",
+  "hardware/enclosure/presence-enclosure-cover.stl",
+  "hardware/enclosure/presence-wedge-0deg.stl",
+  "hardware/enclosure/presence-wedge-30deg.stl",
+  "hardware/enclosure/presence-enclosure.3mf",
+  "hardware/enclosure/presence-enclosure.scad",
+  "hardware/enclosure/presence-wedge.scad",
+]
+
+[tasks.enclosure-settings]
+description = "Copy print settings saved in OrcaSlicer from the 3MF back into hardware/openscad/orca/"
+run = "uv run --script hardware/openscad/scripts/import_orca_settings.py"
+
+[tasks."pcb:footprints"]
+description = "Generate the project footprints (hardware/kicad/presence.pretty)"
+run = "uv run --script hardware/kicad/scripts/gen_footprints.py"
+sources = ["hardware/kicad/scripts/gen_footprints.py"]
+outputs = ["hardware/kicad/presence.pretty/*.kicad_mod"]
+
+[tasks."pcb:board"]
+description = "Rebuild the PCB (placement, routing, pours) from the schematic with KiCad's Python"
+depends = ["pcb:footprints"]
+run = """
+set -eu
+net=$(mktemp -t presence.XXXXXX).net
+kicad-cli sch export netlist --format kicadsexpr -o "$net" hardware/kicad/presence-pcb.kicad_sch
+"${KICAD_PYTHON:-/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3}" \
+  hardware/kicad/scripts/build_board.py "$net"
+rm -f "$net"
+"""
+sources = [
+  "hardware/kicad/presence-pcb.kicad_sch",
+  "hardware/kicad/presence.pretty/*.kicad_mod",
+  "hardware/kicad/scripts/build_board.py",
+]
+outputs = ["hardware/kicad/presence-pcb.kicad_pcb"]
+
+[tasks."pcb:fab"]
+description = "ERC, DRC and parity, then Gerbers, BOM and JLCPCB files in hardware/pcb/"
+depends = ["pcb:board"]
+run = "hardware/kicad/scripts/export_fab.sh"
+sources = [
+  "hardware/kicad/presence-pcb.kicad_pcb",
+  "hardware/kicad/presence-pcb.kicad_sch",
+  "hardware/kicad/presence-pcb.kicad_pro",
+  "hardware/kicad/scripts/export_fab.sh",
+  "hardware/kicad/scripts/jlcpcb_files.py",
+  "hardware/kicad/scripts/pack_gerbers.py",
+]
+outputs = [
+  "hardware/pcb/presence-pcb-gerbers.zip",
+  "hardware/pcb/presence-pcb-bom.csv",
+  "hardware/pcb/presence-pcb-bom-jlcpcb.csv",
+  "hardware/pcb/presence-pcb-cpl-jlcpcb.csv",
+]
+
+[tasks.build]
+description = "Build every generated output (mise run --force build to rebuild all)"
+depends = ["enclosure", "pcb:fab"]
+
+[tasks."check:outputs"]
+description = "Fail if any generated output differs from a fresh build of the staged sources"
+run = "uv run --script scripts/check_outputs.py"

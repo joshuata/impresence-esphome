@@ -20,8 +20,8 @@ kicad-cli pcb export gerbers --no-protel-ext --use-drill-file-origin \
   -o "$tmp/gerbers" "$pcb"
 kicad-cli pcb export drill --format excellon --drill-origin plot --excellon-units mm \
   --excellon-separate-th -o "$tmp/gerbers/" "$pcb"
-rm -f "$out/presence-pcb-gerbers.zip"
-(cd "$tmp/gerbers" && TZ=UTC zip -q -X -D "$out/presence-pcb-gerbers.zip" ./*)
+# Timestamps stripped and fixed zip entry times, so unchanged boards give identical zips.
+uv run --script "$here/scripts/pack_gerbers.py" "$tmp/gerbers" "$out/presence-pcb-gerbers.zip"
 
 # Full BOM (every part, DNP marked) and JLCPCB assembly BOM + CPL.
 kicad-cli sch export bom --fields 'Reference,Value,Footprint,MPN,Manufacturer,LCSC,${QUANTITY},${DNP}' \
