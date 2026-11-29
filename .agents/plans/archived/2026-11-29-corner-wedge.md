@@ -14,6 +14,8 @@ A wedge that holds the case in a vertical room corner, facing out along the bise
 - [x] Collision check of the studs against the real case base (empty; a 0.5 mm-short negative control collides)
 - [x] Export: STL in print orientation, flattened MakerWorld file with a Wedge Customizer group
 - [x] 3MF writer made deterministic (fixed zip timestamps)
+- [x] Wedge at 0° and 30° added to the 3MF as plates 2 and 3; 3MF now built from meshes + `orca/project_settings.config` (`make_3mf.py`); all three plates slice in the OrcaSlicer CLI
+- [x] Every output built by a mise task with sources/outputs (`enclosure`, `enclosure-settings`, `pcb:footprints`, `pcb:board`, `pcb:fab`, `build`); export script ported to Python (uv, PEP 723); footprint UUIDs made deterministic
 
 ## Open questions
 

@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
 """Generate the project footprints in presence.pretty.
 
 Pad positions come from hardware/openscad/skeleton.scad and the LD2460 manual
@@ -6,11 +11,17 @@ KiCad footprint coordinates: x right, y down, mm.
 """
 import os, uuid
 
+_uuid_n = 0
+
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "presence.pretty")
 
 
 def u():
-    return str(uuid.uuid4())
+    # Deterministic: the n-th UUID of a run is always the same, so regenerating
+    # unchanged footprints leaves the files untouched.
+    global _uuid_n
+    _uuid_n += 1
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"presence.pretty/{_uuid_n}"))
 
 
 def fp_line(x1, y1, x2, y2, layer, w):

@@ -58,14 +58,15 @@ stud_s = [for (kh = keyholes) wedge_margin + kh.y + mount_slot_len - case_bottom
 
 // ---------------------------------------------------------------- body --
 module wedge_body() {
-    big = 4 * (wedge_top_d + face_len);
+    zmax = wedge_top_d + 1;                    // just past the front face's top edge
+    big = 4 * (zmax + face_len);
     xe = face_half_w;                          // front edges, cut flat
     difference() {
         // between the walls, in front of the corner relief
         translate([0, wedge_h, 0]) rotate([90, 0, 0]) linear_extrude(wedge_h)
             intersection() {
-                polygon([[0, 0], [big / k, big], [-big / k, big]]);
-                translate([-xe, wedge_corner_relief]) square([2 * xe, big]);
+                polygon([[0, 0], [zmax / k, zmax], [-zmax / k, zmax]]);
+                translate([-xe, wedge_corner_relief]) square([2 * xe, zmax]);
             }
         // front face, tilted down by wedge_tilt about its bottom edge
         translate([0, 0, wedge_d]) rotate([wedge_tilt, 0, 0])

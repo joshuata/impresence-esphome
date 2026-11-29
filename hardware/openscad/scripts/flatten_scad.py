@@ -1,6 +1,11 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
 """Flatten an OpenSCAD file and its local include/use files into one file.
 
-    python3 flatten_scad.py <main.scad> <out.scad>
+    uv run flatten_scad.py <main.scad> <out.scad>
 
 MakerWorld's Parametric Model Maker takes a single .scad file. Local
 `include <x>` files are inlined in place (each file once). Local `use <x>`

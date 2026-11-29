@@ -243,7 +243,9 @@ module print_layout() {
     translate([2 * case_outer_half_w + 10, 0, 0]) mw_plate_2();
 }
 
+// part = "none" renders nothing: for files that include this one and call a
+// single module (the export script's per-plate renders).
 if (part == "base") base();
 else if (part == "cover") cover();
 else if (part == "print") print_layout();
-else mw_assembly_view();
+else if (part != "none") mw_assembly_view();

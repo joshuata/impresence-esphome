@@ -7,7 +7,7 @@ The mechanical design is OpenSCAD source in `openscad/`; the main PCB is a KiCad
 | `openscad/` | OpenSCAD source: `skeleton.scad` (every shared dimension), `enclosure.scad` (case v1), `parts.scad` (reference models of the bought parts), `scripts/` (export) |
 | `kicad/` | KiCad 10 project for the main PCB: schematic, board, project symbol/footprint library and build scripts |
 | `pcb/` | Fabrication outputs for the main PCB: Gerber + drill zip, BOM, JLCPCB assembly files |
-| `enclosure/` | Print outputs: case OrcaSlicer project (3MF) and STLs, wedge STL, and `presence-enclosure.scad` / `presence-wedge.scad` (the sources flattened into one file each for MakerWorld) |
+| `enclosure/` | Print outputs (built by `mise run enclosure`): OrcaSlicer project (3MF: case, wedge 0°, wedge 30°), STLs in print orientation, and `presence-enclosure.scad` / `presence-wedge.scad` (the sources flattened into one file each for MakerWorld) |
 
 ## Source files
 
@@ -127,14 +127,18 @@ KiCad project `kicad/presence-pcb.kicad_pro`; two layers, 53.5 × 57.955 mm, 1.6
 ### Rebuilding
 
 ```sh
-cd hardware/kicad
-kicad-cli sch export netlist --format kicadsexpr -o /tmp/presence.net presence-pcb.kicad_sch
-"/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3" \
-  scripts/build_board.py /tmp/presence.net      # placement, routing, pours, silkscreen
-scripts/export_fab.sh                           # ERC + DRC + parity, then hardware/pcb/*
+mise run pcb:fab        # footprints -> board -> ERC + DRC + parity -> hardware/pcb/*
 ```
 
-`build_board.py` routes with its own small grid router, so the board is reproducible from the schematic without an autorouter. The custom footprints in `presence.pretty` come from `scripts/gen_footprints.py`.
+The chain is three mise tasks, each skipped when its inputs haven't changed (add `--force` to rebuild):
+
+| Task | Does | Output |
+|------|------|--------|
+| `pcb:footprints` | `scripts/gen_footprints.py` | `presence.pretty/*.kicad_mod` |
+| `pcb:board` | exports the schematic netlist and runs `scripts/build_board.py` with KiCad's Python (placement, routing, pours, silkscreen). Set `KICAD_PYTHON` if KiCad isn't in `/Applications` | `presence-pcb.kicad_pcb` |
+| `pcb:fab` | `scripts/export_fab.sh`: ERC, DRC and schematic parity, then Gerbers, BOM and JLCPCB files | `../pcb/*` |
+
+`build_board.py` routes with its own small grid router, so the board is reproducible from the schematic without an autorouter. `mise run build` builds the PCB and print outputs together.
 
 ### Wiring
 
@@ -193,18 +197,27 @@ Enclosure parameters (top of `openscad/enclosure.scad`):
 
 ### Printing
 
-`enclosure/presence-enclosure.3mf` is an OrcaSlicer project with both parts in print orientation: the base on its back, the cover radome-down. Neither needs supports (the keyhole pocket roofs are short bridges, the bottom exit is open at the top and the edge chamfers are 45°). `enclosure/presence-enclosure-base.stl` and `-cover.stl` are the same parts as plain meshes (as assembled, not in print orientation). The embedded settings:
+`enclosure/presence-enclosure.3mf` is an OrcaSlicer project with three plates, every part in print orientation:
+
+| Plate | Parts | Est. time (A1) |
+|-------|-------|----------------|
+| 1 | Case: base on its back, cover radome-down | ~55 min |
+| 2 | Corner wedge, 0° tilt (optional) | ~1 h |
+| 3 | Corner wedge, 30° tilt (optional) | ~1.5 h |
+
+Print plate 1, plus the wedge plate you want if you mount in a corner. Nothing needs supports: the keyhole pocket roofs are short bridges, the bottom exit is open at the top, the edge chamfers are 45° and the wedge studs point up at 45° (52° on the 30° wedge's stud heads). The STLs next to it are the same parts, also in print orientation. The embedded settings (from `openscad/orca/project_settings.config`):
 
 | Setting | Value |
 |---------|-------|
 | Printer profile | Bambu Lab A1 0.4 nozzle (any 0.4 mm printer works; switch it in the slicer and keep the process) |
-| Material | PLA (Generic PLA). PETG also works; check radar range through the radome |
+| Process | 0.20mm Standard @BBL A1 |
+| Material | PolyTerra PLA. Other PLA or PETG also work; check radar range through the radome |
 | Layer height | 0.2 mm (first layer 0.2 mm) |
-| Walls | 3 |
-| Top / bottom layers | 5 / 4 |
-| Infill | 20 % gyroid |
+| Walls | 2 |
+| Top / bottom layers | 5 / 3 |
+| Infill | 15 % grid |
 | Supports | Off |
-| Brim | Off |
+| Brim | Auto |
 
 ## Corner wedge
 
@@ -222,7 +235,7 @@ Enclosure parameters (top of `openscad/enclosure.scad`):
 | `wedge_corner_relief` | 4 mm | Flat across the corner line, to clear caulk or a rounded plaster corner |
 | `wedge_edge_flat` | 1.5 mm | Flat on each front edge instead of a knife edge |
 
-**Printing:** `enclosure/presence-wedge.stl` is already in print orientation: lying on one back face, so the studs point up at 45° and nothing needs support. Use the case settings (PLA, 0.2 mm, 3 walls, 15–20 % infill); the wedge is solid in the model, so the infill sets its weight. In MakerWorld, upload `enclosure/presence-wedge.scad`; it has the same case parameters as `presence-enclosure.scad` plus the wedge ones, so keep them in step.
+**Printing:** plates 2 (0° tilt) and 3 (30° tilt) of `enclosure/presence-enclosure.3mf`, or `enclosure/presence-wedge-0deg.stl` / `-30deg.stl`. Both lie on one back face, so the studs point up and nothing needs support. The wedge is solid in the model, so the slicer's infill sets its weight. For another angle, set `wedge_tilt` and render `wedge.scad` with `part = "print"`, or upload `enclosure/presence-wedge.scad` to MakerWorld; it has the same case parameters as `presence-enclosure.scad` plus the wedge ones, so keep them in step.
 
 ### Rebuilding the print files
 
@@ -230,7 +243,9 @@ Enclosure parameters (top of `openscad/enclosure.scad`):
 mise run enclosure
 ```
 
-This runs `openscad/scripts/export_enclosure.sh`: it flattens `enclosure.scad` and `wedge.scad` into `enclosure/presence-enclosure.scad` and `presence-wedge.scad` (for MakerWorld; don't edit them), writes the wedge STL, renders both parts with OpenSCAD (snapshot build, Manifold backend), writes the STLs and swaps the new meshes into the OrcaSlicer project, keeping its print settings. To change a print setting, open the 3MF in OrcaSlicer and save it back.
+This runs `openscad/scripts/export_enclosure.py` (with `uv`; mise installs it): it renders the case parts and both wedges with OpenSCAD (snapshot build, Manifold backend) into STLs, builds the OrcaSlicer project from them and `openscad/orca/project_settings.config` (`scripts/make_3mf.py`), and flattens `enclosure.scad` and `wedge.scad` into `enclosure/presence-enclosure.scad` and `presence-wedge.scad` for MakerWorld. Don't edit any of these outputs by hand.
+
+To change a print setting: open the 3MF in OrcaSlicer, change it, save, then run `mise run enclosure-settings` to copy the settings into `openscad/orca/project_settings.config`, and `mise run enclosure` to rebuild. Commit the settings file with the 3MF.
 
 ### Assembly
 
