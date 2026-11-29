@@ -11,7 +11,7 @@ poppler = "latest"
 run = "hk run pre-commit"
 
 [tasks.enclosure]
-description = "Build the case STLs, OrcaSlicer 3MF and MakerWorld single-file SCAD"
+description = "Build the case and wedge print files (STL, OrcaSlicer 3MF, MakerWorld single-file SCAD)"
 run = "hardware/openscad/scripts/export_enclosure.sh"
 sources = ["hardware/openscad/*.scad", "hardware/openscad/scripts/*"]
-outputs = ["hardware/enclosure/presence-enclosure-base.stl", "hardware/enclosure/presence-enclosure-cover.stl", "hardware/enclosure/presence-enclosure.scad"]
+outputs = ["hardware/enclosure/presence-enclosure-base.stl", "hardware/enclosure/presence-enclosure-cover.stl", "hardware/enclosure/presence-enclosure.scad", "hardware/enclosure/presence-wedge.stl", "hardware/enclosure/presence-wedge.scad"]

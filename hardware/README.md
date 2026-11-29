@@ -7,7 +7,7 @@ The mechanical design is OpenSCAD source in `openscad/`; the main PCB is a KiCad
 | `openscad/` | OpenSCAD source: `skeleton.scad` (every shared dimension), `enclosure.scad` (case v1), `parts.scad` (reference models of the bought parts), `scripts/` (export) |
 | `kicad/` | KiCad 10 project for the main PCB: schematic, board, project symbol/footprint library and build scripts |
 | `pcb/` | Fabrication outputs for the main PCB: Gerber + drill zip, BOM, JLCPCB assembly files |
-| `enclosure/` | Print outputs for the case: OrcaSlicer project (3MF), STLs, and `presence-enclosure.scad` (the source flattened into one file for MakerWorld) |
+| `enclosure/` | Print outputs: case OrcaSlicer project (3MF) and STLs, wedge STL, and `presence-enclosure.scad` / `presence-wedge.scad` (the sources flattened into one file each for MakerWorld) |
 
 ## Source files
 
@@ -15,6 +15,7 @@ The mechanical design is OpenSCAD source in `openscad/`; the main PCB is a KiCad
 |------|------------|
 | `skeleton.scad` | Master layout: component dimensions (HLK-LD2460, XIAO ESP32-S3, Adafruit SCD-40 and VEML7700), PCB layout, case, fasteners, wall mount, antenna and USB cable values, and the derived values. Coordinates: origin at the radar centre on the PCB front, x right, y up, z toward the room |
 | `enclosure.scad` | Case v1: base and press-fit cover, with its own parameters at the top. `part` selects `assembly` (case plus reference parts), `base`, `cover` or `print` |
+| `wedge.scad` | Corner wedge: holds the case in a vertical room corner (see [Corner wedge](#corner-wedge)) |
 | `parts.scad` | Reference models of the radar, XIAO, main PCB (with header tails at `pcb_pin_protrusion`), Wi-Fi antenna and breakouts, for fit checks |
 
 These were migrated from the Autodesk Fusion designs `presence-skeleton`, `presence-enclosure`, `ld2460 Board`, `xiao-esp32s3`, `adafruit-scd40` and `adafruit-veml7700`, which are no longer maintained. The last Fusion exports are in git history.
@@ -205,13 +206,31 @@ Enclosure parameters (top of `openscad/enclosure.scad`):
 | Supports | Off |
 | Brim | Off |
 
+## Corner wedge
+
+`wedge.scad` is an optional mount for a vertical room corner: a solid wedge whose two back faces sit against the walls, so the sensor looks out along the corner's bisector and covers the room diagonally.
+
+- **Fixing to the walls:** double-sided foam tape (or adhesive strips) on the two flat back faces; no screws. Clean the walls first; the face that printed on the bed is the smoothest.
+- **Holding the case:** two printed studs on the front, shaped like #8 pan-head screws at `mount_keyhole_spacing`, so the case hangs on its keyholes exactly as on wall screws. Lift the case off to reach the USB-C or the cover.
+- **Size:** follows the case (front face = case outline + `wedge_margin`); at the current values about 72 × 79 mm, 38 mm deep.
+
+| Parameter | Value | Description |
+|-----------|-------|-------------|
+| `wedge_corner_angle` | 90° | Angle between the two walls |
+| **`wedge_tilt`** | 0° | Downward tilt of the sensor. Set the same mounting angle in the radar config |
+| `wedge_margin` | 2 mm | Front face margin around the case |
+| `wedge_corner_relief` | 4 mm | Flat across the corner line, to clear caulk or a rounded plaster corner |
+| `wedge_edge_flat` | 1.5 mm | Flat on each front edge instead of a knife edge |
+
+**Printing:** `enclosure/presence-wedge.stl` is already in print orientation: lying on one back face, so the studs point up at 45° and nothing needs support. Use the case settings (PLA, 0.2 mm, 3 walls, 15–20 % infill); the wedge is solid in the model, so the infill sets its weight. In MakerWorld, upload `enclosure/presence-wedge.scad`; it has the same case parameters as `presence-enclosure.scad` plus the wedge ones, so keep them in step.
+
 ### Rebuilding the print files
 
 ```sh
 mise run enclosure
 ```
 
-This runs `openscad/scripts/export_enclosure.sh`: it flattens `enclosure.scad` and its includes into `enclosure/presence-enclosure.scad` (for MakerWorld; don't edit it), renders both parts with OpenSCAD (snapshot build, Manifold backend), writes the STLs and swaps the new meshes into the OrcaSlicer project, keeping its print settings. To change a print setting, open the 3MF in OrcaSlicer and save it back.
+This runs `openscad/scripts/export_enclosure.sh`: it flattens `enclosure.scad` and `wedge.scad` into `enclosure/presence-enclosure.scad` and `presence-wedge.scad` (for MakerWorld; don't edit them), writes the wedge STL, renders both parts with OpenSCAD (snapshot build, Manifold backend), writes the STLs and swaps the new meshes into the OrcaSlicer project, keeping its print settings. To change a print setting, open the 3MF in OrcaSlicer and save it back.
 
 ### Assembly
 

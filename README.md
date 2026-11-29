@@ -100,7 +100,7 @@ The Gerber zip works with any other PCB maker too. Other assembly services need 
 
 ### 2. Enclosure
 
-Print [`hardware/enclosure/presence-enclosure.3mf`](hardware/enclosure/presence-enclosure.3mf), an OrcaSlicer project with both parts in print orientation and the settings embedded (PLA, 0.2 mm layers, no supports). Plain STLs are next to it for other slicers. The case is designed in OpenSCAD; see [Case v1](hardware/README.md#case-v1) for the settings, the parameters and how to rebuild it.
+Print [`hardware/enclosure/presence-enclosure.3mf`](hardware/enclosure/presence-enclosure.3mf), an OrcaSlicer project with both parts in print orientation and the settings embedded (PLA, 0.2 mm layers, no supports). Plain STLs are next to it for other slicers. For a room corner, also print the optional [corner wedge](hardware/README.md#corner-wedge) (`presence-wedge.stl`), which sticks to both walls with foam tape and holds the case on its keyholes. The case is designed in OpenSCAD; see [Case v1](hardware/README.md#case-v1) for the settings, the parameters and how to rebuild it.
 
 ### 3. Assembly
 

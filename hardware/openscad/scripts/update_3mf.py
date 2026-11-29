@@ -103,9 +103,12 @@ def main(project, base_stl, cover_stl):
     files["3D/3dmodel.model"] = model.encode()
     files["Metadata/model_settings.config"] = settings.encode()
 
+    # Fixed timestamps, so the file only changes when its contents do.
     with zipfile.ZipFile(project, "w", zipfile.ZIP_DEFLATED) as out:
         for n in order:
-            out.writestr(n, files[n])
+            info = zipfile.ZipInfo(n, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            out.writestr(info, files[n])
 
 
 if __name__ == "__main__":

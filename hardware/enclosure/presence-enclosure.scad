@@ -580,3 +580,13 @@ module veml7700_breakout() {
         translate([s * (veml_bo_length / 2 - veml_jst_edge - veml_jst_len / 2), 0, veml_bo_thickness])
             linear_extrude(veml_jst_h) square([veml_jst_len, veml_jst_w], center = true);
 }
+
+// ------------------------------------------------------- case envelope --
+// Outside of the closed case (base + cover), for accessories such as the
+// wedge. Edge chamfers are left out.
+module case_envelope() {
+    translate([0, 0, -case_back_z]) linear_extrude(case_back_z + case_front_z)
+        translate([case_centre_x, (case_inner_top - case_inner_bottom) / 2])
+            offset(r = case_corner_r) offset(delta = -case_corner_r)
+                square([2 * case_outer_half_w, case_inner_top + case_inner_bottom + 2 * case_wall], center = true);
+}
