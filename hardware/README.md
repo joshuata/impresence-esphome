@@ -7,7 +7,7 @@ The mechanical design is OpenSCAD source in `openscad/`; the main PCB is a KiCad
 | `openscad/` | OpenSCAD source: `skeleton.scad` (every shared dimension), `enclosure.scad` (case v1), `parts.scad` (reference models of the bought parts), `scripts/` (export) |
 | `kicad/` | KiCad 10 project for the main PCB: schematic, board, project symbol/footprint library and build scripts |
 | `pcb/` | Fabrication outputs for the main PCB: Gerber + drill zip, BOM, JLCPCB assembly files |
-| `enclosure/` | Print outputs (built by `mise run enclosure`): OrcaSlicer project (3MF: case, wedge 0°, wedge 30°), STLs in print orientation, and `presence-enclosure.scad` / `presence-wedge.scad` (the sources flattened into one file each for MakerWorld) |
+| `enclosure/` | Print outputs (built by `mise run enclosure`): OrcaSlicer project (3MF: case, corner wedge 0° and 30°, wall wedge), STLs in print orientation, and `presence-enclosure.scad` / `presence-wedge.scad` / `presence-wall-wedge.scad` (the sources flattened into one file each for MakerWorld) |
 
 ## Source files
 
@@ -16,6 +16,7 @@ The mechanical design is OpenSCAD source in `openscad/`; the main PCB is a KiCad
 | `skeleton.scad` | Master layout: component dimensions (HLK-LD2460, XIAO ESP32-S3, Adafruit SCD-40 and VEML7700), PCB layout, case, fasteners, wall mount, antenna and USB cable values, and the derived values. Coordinates: origin at the radar centre on the PCB front, x right, y up, z toward the room |
 | `enclosure.scad` | Case v1: base and press-fit cover, with its own parameters at the top. `part` selects `assembly` (case plus reference parts), `base`, `cover` or `print` |
 | `wedge.scad` | Corner wedge: holds the case in a vertical room corner (see [Corner wedge](#corner-wedge)) |
+| `wall_wedge.scad` | Wall wedge: holds the case on a flat wall, tilted 30° down (see [Wall wedge](#wall-wedge)) |
 | `parts.scad` | Reference models of the radar, XIAO, main PCB (with header tails at `pcb_pin_protrusion`), Wi-Fi antenna and breakouts, for fit checks |
 
 These were migrated from the Autodesk Fusion designs `presence-skeleton`, `presence-enclosure`, `ld2460 Board`, `xiao-esp32s3`, `adafruit-scd40` and `adafruit-veml7700`, which are no longer maintained. The last Fusion exports are in git history.
@@ -199,15 +200,16 @@ Enclosure parameters (top of `openscad/enclosure.scad`):
 
 ### Printing
 
-`enclosure/presence-enclosure.3mf` is an OrcaSlicer project with three plates, every part in print orientation:
+`enclosure/presence-enclosure.3mf` is an OrcaSlicer project with four plates, every part in print orientation:
 
 | Plate | Parts | Est. time (A1) |
 |-------|-------|----------------|
 | 1 | Case: base on its back, cover radome-down | ~55 min |
 | 2 | Corner wedge, 0° tilt (optional) | ~1 h |
 | 3 | Corner wedge, 30° tilt (optional) | ~1.5 h |
+| 4 | Wall wedge, 30° tilt (optional) | TBD |
 
-Print plate 1, plus the wedge plate you want if you mount in a corner. Nothing needs supports: the keyhole pocket roofs are short bridges, the bottom exit is open at the top, the edge chamfers are 45° and the wedge studs point up at 45° (52° on the 30° wedge's stud heads). The STLs next to it are the same parts, also in print orientation. The embedded settings (from `openscad/orca/project_settings.config`):
+Print plate 1, plus the wedge plate you want if you mount in a corner (plates 2, 3) or tilted on a flat wall (plate 4). Nothing needs supports: the keyhole pocket roofs are short bridges, the bottom exit is open at the top, the edge chamfers are 45°, the corner wedge studs point up at 45° (52° on the 30° wedge's stud heads) and the wall wedge stands on its side with its studs and screw holes horizontal. The STLs next to it are the same parts, also in print orientation. The embedded settings (from `openscad/orca/project_settings.config`):
 
 | Setting | Value |
 |---------|-------|
@@ -239,13 +241,32 @@ Print plate 1, plus the wedge plate you want if you mount in a corner. Nothing n
 
 **Printing:** plates 2 (0° tilt) and 3 (30° tilt) of `enclosure/presence-enclosure.3mf`, or `enclosure/presence-wedge-0deg.stl` / `-30deg.stl`. Both lie on one back face, so the studs point up and nothing needs support. The wedge is solid in the model, so the slicer's infill sets its weight. For another angle, set `wedge_tilt` and render `wedge.scad` with `part = "print"`, or upload `enclosure/presence-wedge.scad` to MakerWorld; it has the same case parameters as `presence-enclosure.scad` plus the wedge ones, so keep them in step.
 
+## Wall wedge
+
+`wall_wedge.scad` is an optional mount for a flat wall that tilts the sensor down by `wall_wedge_tilt` (30°, the same as the tilted corner wedge), so it looks down into the room instead of straight out.
+
+- **Fixing to the wall:** two #8 screws (the same screws as the case's keyholes) through counterbored holes square to the wall; the counterbores open on the front face, so the hung case hides them. Or turn `wall_wedge_screws` off and use double-sided foam tape on the flat back.
+- **Holding the case:** the same two printed #8 pan-head studs as the corner wedge, at `mount_keyhole_spacing`. Lift the case off to reach the USB-C or the cover.
+- **Size:** follows the case (front face = case outline + `wall_wedge_margin`); at the current values the back is 72 × 69 mm and the wedge is 5 mm thick at the bottom, 45 mm at the top.
+
+| Parameter | Value | Description |
+|-----------|-------|-------------|
+| **`wall_wedge_tilt`** | 30° | Downward tilt of the sensor. Set the same mounting angle in the radar config |
+| `wall_wedge_margin` | 2 mm | Front face margin around the case |
+| `wall_wedge_base` | 5 mm | Wedge thickness at its bottom edge |
+| `wall_wedge_screws` | true | Screw holes for fixing to the wall (off: tape only) |
+| `wall_wedge_screw_spacing` | 32 mm | Horizontal distance between the two screw holes, at mid height between the studs |
+| `wall_wedge_screw_floor` | 4 mm | Wedge material under each screw head; the counterbore takes the rest, so a 25 mm screw is plenty |
+
+**Printing:** plate 4 of `enclosure/presence-enclosure.3mf`, or `enclosure/presence-wall-wedge.stl`. It stands on one side face, so the studs lie in the layer plane (they don't snap along a layer line) and nothing needs support. The wedge is solid in the model, so the slicer's infill sets its weight. For another angle, set `wall_wedge_tilt` and render `wall_wedge.scad` with `part = "print"`, or upload `enclosure/presence-wall-wedge.scad` to MakerWorld.
+
 ### Rebuilding the print files
 
 ```sh
 mise run enclosure
 ```
 
-This runs `openscad/scripts/export_enclosure.py` (with `uv`; mise installs it): it renders the case parts and both wedges with OpenSCAD (snapshot build, Manifold backend) into STLs, builds the OrcaSlicer project from them and `openscad/orca/project_settings.config` (`scripts/make_3mf.py`), and flattens `enclosure.scad` and `wedge.scad` into `enclosure/presence-enclosure.scad` and `presence-wedge.scad` for MakerWorld. Don't edit any of these outputs by hand.
+This runs `openscad/scripts/export_enclosure.py` (with `uv`; mise installs it): it renders the case parts, both corner wedges and the wall wedge with OpenSCAD (snapshot build, Manifold backend) into STLs, builds the OrcaSlicer project from them and `openscad/orca/project_settings.config` (`scripts/make_3mf.py`), and flattens `enclosure.scad`, `wedge.scad` and `wall_wedge.scad` into `enclosure/presence-enclosure.scad`, `presence-wedge.scad` and `presence-wall-wedge.scad` for MakerWorld. Don't edit any of these outputs by hand.
 
 To change a print setting: open the 3MF in OrcaSlicer, change it, save, then run `mise run enclosure-settings` to copy the settings into `openscad/orca/project_settings.config`, and `mise run enclosure` to rebuild. Commit the settings file with the 3MF.
 

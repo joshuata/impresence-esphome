@@ -18,7 +18,7 @@ run = "hk run pre-commit"
 # `mise run check:outputs` (also an hk pre-commit step) verifies they are current.
 
 [tasks.enclosure]
-description = "Build the case and wedge print files (STL, OrcaSlicer 3MF, MakerWorld SCAD) from OpenSCAD"
+description = "Build the case, corner wedge and wall wedge print files (STL, OrcaSlicer 3MF, MakerWorld SCAD) from OpenSCAD"
 run = "uv run --script hardware/openscad/scripts/export_enclosure.py"
 sources = [
   "hardware/openscad/*.scad",
@@ -32,9 +32,11 @@ outputs = [
   "hardware/enclosure/presence-enclosure-cover.stl",
   "hardware/enclosure/presence-wedge-0deg.stl",
   "hardware/enclosure/presence-wedge-30deg.stl",
+  "hardware/enclosure/presence-wall-wedge.stl",
   "hardware/enclosure/presence-enclosure.3mf",
   "hardware/enclosure/presence-enclosure.scad",
   "hardware/enclosure/presence-wedge.scad",
+  "hardware/enclosure/presence-wall-wedge.scad",
 ]
 
 [tasks.enclosure-settings]

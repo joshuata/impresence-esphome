@@ -9,9 +9,12 @@ Run it as `mise run enclosure`. Every STL is in print orientation:
 
 - presence-enclosure-base.stl, presence-enclosure-cover.stl
 - presence-wedge-<tilt>deg.stl for each tilt in WEDGE_TILTS
+- presence-wall-wedge.stl: flat-wall wedge at its default tilt
 - presence-enclosure.3mf: OrcaSlicer project, plate 1 the case, then one plate
-  per wedge tilt; print settings from orca/project_settings.config
-- presence-enclosure.scad, presence-wedge.scad: single files for MakerWorld
+  per corner wedge tilt, then the wall wedge; print settings from
+  orca/project_settings.config
+- presence-enclosure.scad, presence-wedge.scad, presence-wall-wedge.scad:
+  single files for MakerWorld
 
 Needs OpenSCAD (snapshot, Manifold backend) on PATH, or set OPENSCAD.
 """
@@ -54,10 +57,13 @@ def main() -> None:
             name = f"presence-wedge-{tilt}deg"
             stl = render(HERE / "wedge.scad", name, tmp, 'part="print"', f"wedge_tilt={tilt}")
             plates.append(f"{i}:{name}:{stl}")
+        name = "presence-wall-wedge"
+        stl = render(HERE / "wall_wedge.scad", name, tmp, 'part="print"')
+        plates.append(f"{len(WEDGE_TILTS) + 2}:{name}:{stl}")
         make_3mf.main(str(OUT / "presence-enclosure.3mf"), str(HERE / "orca" / "project_settings.config"), plates)
 
-    for model in ("enclosure", "wedge"):
-        flatten_scad.main(str(HERE / f"{model}.scad"), str(OUT / f"presence-{model}.scad"))
+    for model in ("enclosure", "wedge", "wall_wedge"):
+        flatten_scad.main(str(HERE / f"{model}.scad"), str(OUT / f"presence-{model.replace('_', '-')}.scad"))
     print(f"wrote print files in {OUT}")
 
 
